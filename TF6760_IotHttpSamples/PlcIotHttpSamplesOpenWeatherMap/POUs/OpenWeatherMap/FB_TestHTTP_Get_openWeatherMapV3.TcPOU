@@ -1,0 +1,125 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="FB_TestHTTP_Get_openWeatherMapV3" Id="{4c0a6fec-b73e-4070-b883-267fce37d271}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_TestHTTP_Get_openWeatherMapV3
+
+VAR_INPUT
+	bSend				: BOOL;
+	lrLat: LREAL := 51.88;
+	lrLon: LREAL := 8.47;
+END_VAR
+VAR_IN_OUT
+	fbClient			: FB_IotHttpClient;
+END_VAR
+VAR_OUTPUT
+	bBusy				: BOOL;
+	bError				: BOOL;
+	stWeatherData		: ST_OWM_Data;		// <-- NOUVEAU : structure complete en sortie
+END_VAR
+VAR
+	fbRequest			: FB_IotHttpRequest;
+	fbJson				: FB_JsonDomParser;
+	nState				: UDINT;
+	RisingEdge			: R_TRIG;
+ 
+	bGetContentResult	: BOOL;
+	sContent			: STRING(1023);
+ 
+	bGetJsonResult		: BOOL;
+	jsonDoc				: SJsonValue;
+ 
+	nReqCount			: UDINT;
+	nResCount			: UDINT;
+	nValidResCount		: UDINT;
+	nErrCount			: UDINT;
+	sRequete: STRING:='/data/2.5/weather?lat=51.88&lon=8.47&APPID=3ec23126a212e85f60bfd4f9c794156e';
+
+
+	sKey: STRING(255) :='3ec23126a212e85f60bfd4f9c794156e';
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[
+RisingEdge(CLK := bSend);
+CASE nState OF
+0:
+	IF RisingEdge.Q THEN
+		sRequete:='/data/2.5/weather?lat=';
+		sRequete:=CONCAT(sRequete,TO_STRING(lrLat));
+		sRequete:=CONCAT(sRequete,'&lon=');
+		sRequete:=CONCAT(sRequete,TO_STRING(lrLon));
+		sRequete:=CONCAT(sRequete,'&APPID=');
+		sRequete:=CONCAT(sRequete,sKey);
+		
+		IF fbRequest.SendRequest(sUri := sRequete, fbClient := fbClient, eRequestType := ETcIotHttpRequestType.HTTP_GET, 0, 0, 0) THEN
+			nState := 1;
+			nReqCount := nReqCount + 1;
+			bBusy := TRUE;
+			bError := FALSE;
+		END_IF
+	END_IF
+ 
+1:
+	IF NOT fbRequest.bBusy THEN
+		bError := TRUE;
+		IF NOT fbRequest.bError THEN
+			IF fbRequest.nStatusCode >= 200 AND fbRequest.nStatusCode < 300 THEN
+				jsonDoc := fbRequest.GetJsonDomContent(fbJson);
+				IF jsonDoc <> 0 THEN
+					stWeatherData := F_ParseOpenWeatherMapJson(fbJson := fbJson, jsonDoc := jsonDoc);
+					IF stWeatherData.bValid THEN
+						bError := FALSE;
+						IF stWeatherData.stCoord.fLon = lrLon THEN
+							nValidResCount := nValidResCount + 1;
+						END_IF
+					END_IF
+				END_IF
+				nResCount := nResCount + 1;
+			END_IF
+		END_IF
+		nState := 0;
+		bBusy := FALSE;
+		IF bError THEN
+			nErrCount := nErrCount + 1;
+		END_IF
+	END_IF
+END_CASE
+ 
+(* 
+================================================================
+ NOTES IMPORTANTES
+================================================================
+ 
+1) A VERIFIER : nom de la methode d'acces a un element de tableau
+   JSON (utilisee pour le champ "weather", qui est un array).
+   Dans le code, j'ai utilise fbJson.GetArraySize(...) et
+   fbJson.GetArrayElem(...). Le premier existe quasi certainement
+   dans FB_JsonDomParser, mais je ne suis pas sur a 100% du nom
+   exact de la seconde methode selon ta version de TF6701 /
+   Tc3_IotBase. Tape "fbJson." dans l'editeur et regarde
+   l'IntelliSense (ou Ctrl+Espace) pour confirmer le nom exact
+   (GetArrayElem / GetArrayElement / FindArrayElem...). Si le nom
+   differe, il suffit de le remplacer a l'endroit indique dans le
+   commentaire du code.
+ 
+2) TEMPERATURE EN KELVIN : par defaut, l'API renvoie les temperatures
+   en Kelvin (ex: 290.5). Pour du Celsius directement depuis l'API,
+   ajoute &units=metric a la fin de ton sUri :
+   '/data/2.5/weather?lat=51.88&lon=8.47&APPID=...&units=metric'
+   Sinon, converti toi-meme : fTempCelsius := fTempKelvin - 273.15;
+ 
+3) CHAMPS OPTIONNELS : rain, snow, sea_level, grnd_level, gust
+   n'apparaissent dans le JSON que si la condition correspondante
+   est presente (ex: pas de "rain" s'il ne pleut pas). C'est pour
+   ca que bHasRain / bHasSnow existent : ils indiquent si la valeur
+   a effectivement ete lue, plutot que de se fier a une valeur a 0
+   qui pourrait aussi bien signifier "pas de pluie" que "champ absent".
+ 
+4) STRING(50) sur sMain : le nom court du DUT ST_OWM_WeatherItem.sMain
+   correspond au champ JSON "main" a l'interieur de l'objet weather
+   (ex: "Clouds"), a ne pas confondre avec l'objet racine "main"
+   (temperature, pression, humidite) qui est mappe vers ST_OWM_Main.
+   *)]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

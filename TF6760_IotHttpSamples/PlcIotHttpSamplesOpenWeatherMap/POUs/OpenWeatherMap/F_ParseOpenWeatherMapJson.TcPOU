@@ -1,0 +1,243 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="F_ParseOpenWeatherMapJson" Id="{df476d56-f292-4dd1-b6d1-16bc11784b97}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_ParseOpenWeatherMapJson : ST_OWM_Data
+VAR_IN_OUT
+	fbJson				: FB_JsonDomParser;
+END_VAR
+VAR_INPUT
+	jsonDoc				: SJsonValue;
+END_VAR
+VAR
+	jsonCoord			: SJsonValue;
+	jsonMain			: SJsonValue;
+	jsonWind			: SJsonValue;
+	jsonClouds			: SJsonValue;
+	jsonSys				: SJsonValue;
+	jsonRain			: SJsonValue;
+	jsonSnow			: SJsonValue;
+	jsonWeatherArr		: SJsonValue;
+	jsonWeatherElem		: SJsonValue;
+	nArraySize			: UDINT;
+	i					: UDINT;
+	stResult			: ST_OWM_Data;
+	bFound				: BOOL;
+	fVal				: LREAL;
+	sVal				: STRING(100);
+	sIdxPath			: STRING(20);
+	diLogRes			: DINT;
+	jsonArr: INT;
+	nIdx: INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[
+stResult.bValid := FALSE;
+ 
+IF jsonDoc = 0 THEN
+	diLogRes := F_Log(sMessage := 'jsonDoc erreur');
+	F_ParseOpenWeatherMapJson := stResult;
+	RETURN;
+END_IF
+ 
+// --- coord ---
+IF fbJson.HasMember(jsonDoc, 'coord') THEN
+	jsonCoord := fbJson.FindMember(jsonDoc, 'coord');
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonCoord, sFieldName := 'lon', sFullPath := 'coord.lon', bFound => bFound);
+	IF bFound THEN stResult.stCoord.fLon := fVal; END_IF
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonCoord, sFieldName := 'lat', sFullPath := 'coord.lat', bFound => bFound);
+	IF bFound THEN stResult.stCoord.fLat := fVal; END_IF
+ELSE
+	diLogRes := F_Log(sMessage := 'coord absent');
+END_IF
+ 
+// --- weather (tableau d'objets) ---
+IF fbJson.HasMember(jsonDoc, 'weather') THEN
+	jsonWeatherArr := fbJson.FindMember(jsonDoc, 'weather');
+	IF fbJson.IsArray(jsonWeatherArr) THEN
+		nArraySize := fbJson.GetArraySize(jsonWeatherArr);
+		IF nArraySize > 2 THEN
+			nArraySize := 2; // limite de securite (tableau ST_OWM_Data.aWeather[0..2])
+		END_IF
+		stResult.nWeatherCount := nArraySize;
+		FOR i := 0 TO nArraySize - 1 DO
+			jsonWeatherElem := fbJson.GetArrayValueByIdx(jsonWeatherArr,i);
+			
+			sIdxPath := CONCAT('weather[', CONCAT(TO_STRING(i), ']'));
+ 
+			fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonWeatherElem, sFieldName := 'id', sFullPath := CONCAT(sIdxPath, '.id'), bFound => bFound);
+			IF bFound THEN stResult.aWeather[i].nId := TRUNC(fVal); END_IF
+ 
+			sVal := F_TryGetString(fbJson := fbJson, jsonParent := jsonWeatherElem, sFieldName := 'main', sFullPath := CONCAT(sIdxPath, '.main'), bFound => bFound);
+			IF bFound THEN stResult.aWeather[i].sMain := sVal; END_IF
+ 
+			sVal := F_TryGetString(fbJson := fbJson, jsonParent := jsonWeatherElem, sFieldName := 'description', sFullPath := CONCAT(sIdxPath, '.description'), bFound => bFound);
+			IF bFound THEN stResult.aWeather[i].sDescription := sVal; END_IF
+ 
+			sVal := F_TryGetString(fbJson := fbJson, jsonParent := jsonWeatherElem, sFieldName := 'icon', sFullPath := CONCAT(sIdxPath, '.icon'), bFound => bFound);
+			IF bFound THEN stResult.aWeather[i].sIcon := sVal; END_IF
+		END_FOR
+	ELSE
+		diLogRes := F_Log(sMessage := 'weather erreur');
+	END_IF
+ELSE
+	diLogRes := F_Log(sMessage := 'weather absent');
+END_IF
+ 
+// --- base ---
+sVal := F_TryGetString(fbJson := fbJson, jsonParent := jsonDoc, sFieldName := 'base', sFullPath := 'base', bFound => bFound);
+IF bFound THEN stResult.sBase := sVal; END_IF
+ 
+// --- main ---
+IF fbJson.HasMember(jsonDoc, 'main') THEN
+	jsonMain := fbJson.FindMember(jsonDoc, 'main');
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonMain, sFieldName := 'temp', sFullPath := 'main.temp', bFound => bFound);
+	IF bFound THEN 
+		stResult.stMain.fTemp := fVal; 
+		stResult.stMain.fTempCelsius := F_KelvinToCelsius(fVal);
+	END_IF
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonMain, sFieldName := 'feels_like', sFullPath := 'main.feels_like', bFound => bFound);
+	IF bFound THEN
+	 stResult.stMain.fFeelsLike := fVal; 
+	 stResult.stMain.fFeelsLikeCelsius := F_KelvinToCelsius(fVal);
+	END_IF
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonMain, sFieldName := 'temp_min', sFullPath := 'main.temp_min', bFound => bFound);
+	IF bFound THEN 
+		stResult.stMain.fTempMin := fVal; 
+		stResult.stMain.fTempMinCelsius := F_KelvinToCelsius(fVal);
+	END_IF
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonMain, sFieldName := 'temp_max', sFullPath := 'main.temp_max', bFound => bFound);
+	IF bFound THEN 
+		stResult.stMain.fTempMax := fVal; 
+		stResult.stMain.fTempMaxCelsius := F_KelvinToCelsius(fVal);
+	END_IF
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonMain, sFieldName := 'pressure', sFullPath := 'main.pressure', bFound => bFound);
+	IF bFound THEN stResult.stMain.nPressure := TRUNC(fVal); END_IF
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonMain, sFieldName := 'humidity', sFullPath := 'main.humidity', bFound => bFound);
+	IF bFound THEN stResult.stMain.nHumidity := TRUNC(fVal); END_IF
+ 
+	// sea_level / grnd_level sont optionnels dans le JSON -> pas de log si absents
+	IF fbJson.HasMember(jsonMain, 'sea_level') THEN
+		fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonMain, sFieldName := 'sea_level', sFullPath := 'main.sea_level', bFound => bFound);
+		IF bFound THEN stResult.stMain.nSeaLevel := TRUNC(fVal); END_IF
+	END_IF
+	IF fbJson.HasMember(jsonMain, 'grnd_level') THEN
+		fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonMain, sFieldName := 'grnd_level', sFullPath := 'main.grnd_level', bFound => bFound);
+		IF bFound THEN stResult.stMain.nGrndLevel := TRUNC(fVal); END_IF
+	END_IF
+ELSE
+	diLogRes := F_Log(sMessage := 'main absent');
+END_IF
+ 
+// --- visibility ---
+fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonDoc, sFieldName := 'visibility', sFullPath := 'visibility', bFound => bFound);
+IF bFound THEN stResult.nVisibility := TRUNC(fVal); END_IF
+ 
+// --- wind ---
+IF fbJson.HasMember(jsonDoc, 'wind') THEN
+	jsonWind := fbJson.FindMember(jsonDoc, 'wind');
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonWind, sFieldName := 'speed', sFullPath := 'wind.speed', bFound => bFound);
+	IF bFound THEN stResult.stWind.fSpeed := fVal; END_IF
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonWind, sFieldName := 'deg', sFullPath := 'wind.deg', bFound => bFound);
+	IF bFound THEN stResult.stWind.nDeg := TRUNC(fVal); END_IF
+ 
+	// gust est optionnel -> pas de log si absent
+	IF fbJson.HasMember(jsonWind, 'gust') THEN
+		fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonWind, sFieldName := 'gust', sFullPath := 'wind.gust', bFound => bFound);
+		IF bFound THEN stResult.stWind.fGust := fVal; END_IF
+	END_IF
+ELSE
+	diLogRes := F_Log(sMessage := 'wind absent');
+END_IF
+ 
+// --- rain (optionnel, absent si pas de pluie -> pas de log si absent) ---
+IF fbJson.HasMember(jsonDoc, 'rain') THEN
+	jsonRain := fbJson.FindMember(jsonDoc, 'rain');
+	IF fbJson.HasMember(jsonRain, '1h') THEN
+		fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonRain, sFieldName := '1h', sFullPath := 'rain.1h', bFound => bFound);
+		IF bFound THEN
+			stResult.fRain1h := fVal;
+			stResult.bHasRain := TRUE;
+		END_IF
+	END_IF
+END_IF
+ 
+// --- snow (optionnel, absent si pas de neige -> pas de log si absent) ---
+IF fbJson.HasMember(jsonDoc, 'snow') THEN
+	jsonSnow := fbJson.FindMember(jsonDoc, 'snow');
+	IF fbJson.HasMember(jsonSnow, '1h') THEN
+		fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonSnow, sFieldName := '1h', sFullPath := 'snow.1h', bFound => bFound);
+		IF bFound THEN
+			stResult.fSnow1h := fVal;
+			stResult.bHasSnow := TRUE;
+		END_IF
+	END_IF
+END_IF
+ 
+// --- clouds ---
+IF fbJson.HasMember(jsonDoc, 'clouds') THEN
+	jsonClouds := fbJson.FindMember(jsonDoc, 'clouds');
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonClouds, sFieldName := 'all', sFullPath := 'clouds.all', bFound => bFound);
+	IF bFound THEN stResult.stClouds.nAll := TRUNC(fVal); END_IF
+ELSE
+	diLogRes := F_Log(sMessage := 'clouds absent');
+END_IF
+ 
+// --- dt ---
+fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonDoc, sFieldName := 'dt', sFullPath := 'dt', bFound => bFound);
+IF bFound THEN stResult.tDt := TRUNC(fVal); END_IF
+ 
+// --- sys ---
+IF fbJson.HasMember(jsonDoc, 'sys') THEN
+	jsonSys := fbJson.FindMember(jsonDoc, 'sys');
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonSys, sFieldName := 'type', sFullPath := 'sys.type', bFound => bFound);
+	IF bFound THEN stResult.stSys.nType := TRUNC(fVal); END_IF
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonSys, sFieldName := 'id', sFullPath := 'sys.id', bFound => bFound);
+	IF bFound THEN stResult.stSys.nId := TRUNC(fVal); END_IF
+ 
+	sVal := F_TryGetString(fbJson := fbJson, jsonParent := jsonSys, sFieldName := 'country', sFullPath := 'sys.country', bFound => bFound);
+	IF bFound THEN stResult.stSys.sCountry := sVal; END_IF
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonSys, sFieldName := 'sunrise', sFullPath := 'sys.sunrise', bFound => bFound);
+	IF bFound THEN stResult.stSys.tSunrise := TRUNC(fVal); END_IF
+ 
+	fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonSys, sFieldName := 'sunset', sFullPath := 'sys.sunset', bFound => bFound);
+	IF bFound THEN stResult.stSys.tSunset := TRUNC(fVal); END_IF
+ELSE
+	diLogRes := F_Log(sMessage := 'sys absent');
+END_IF
+ 
+// --- timezone ---
+fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonDoc, sFieldName := 'timezone', sFullPath := 'timezone', bFound => bFound);
+IF bFound THEN stResult.nTimezone := TRUNC(fVal); END_IF
+ 
+// --- id (identifiant ville) ---
+fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonDoc, sFieldName := 'id', sFullPath := 'id', bFound => bFound);
+IF bFound THEN stResult.nCityId := TRUNC(fVal); END_IF
+ 
+// --- name ---
+sVal := F_TryGetString(fbJson := fbJson, jsonParent := jsonDoc, sFieldName := 'name', sFullPath := 'name', bFound => bFound);
+IF bFound THEN stResult.sCityName := sVal; END_IF
+ 
+// --- cod ---
+fVal := F_TryGetNumber(fbJson := fbJson, jsonParent := jsonDoc, sFieldName := 'cod', sFullPath := 'cod', bFound => bFound);
+IF bFound THEN stResult.nCod := TRUNC(fVal); END_IF
+ 
+stResult.bValid := TRUE;
+F_ParseOpenWeatherMapJson := stResult;
+ ]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

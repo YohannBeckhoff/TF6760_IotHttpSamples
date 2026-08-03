@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_OWM_Data" Id="{a5331cc6-3a87-463e-86f1-18a948fb4cf7}">
+    <Declaration><![CDATA[TYPE ST_OWM_Data :
+STRUCT
+	bValid				: BOOL;			// TRUE si le parsing a réussi
+	stCoord				: ST_OWM_Coord;
+	aWeather			: ARRAY[0..2] OF ST_OWM_WeatherItem;
+	nWeatherCount		: UDINT;
+	sBase				: STRING(20);
+	stMain				: ST_OWM_Main;
+	nVisibility			: UDINT;		// mètres
+	stWind				: ST_OWM_Wind;
+	stClouds			: ST_OWM_Clouds;
+	bHasRain			: BOOL;
+	fRain1h				: LREAL;		// mm sur 1h, si présent
+	bHasSnow			: BOOL;
+	fSnow1h				: LREAL;		// mm sur 1h, si présent
+	tDt					: UDINT;		// timestamp UNIX de la mesure
+	stSys				: ST_OWM_Sys;
+	nTimezone			: DINT;			// décalage en secondes / UTC
+	nCityId				: UDINT;
+	sCityName			: STRING(100);
+	nCod				: UDINT;		// code retour (200 = OK)
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

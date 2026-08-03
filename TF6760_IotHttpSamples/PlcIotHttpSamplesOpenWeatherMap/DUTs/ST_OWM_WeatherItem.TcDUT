@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_OWM_WeatherItem" Id="{685e7f2d-92b8-40af-bf62-88f85face6ff}">
+    <Declaration><![CDATA[TYPE ST_OWM_WeatherItem :
+STRUCT
+	nId					: UDINT;		// ex: 800 = ciel dégagé
+	sMain				: STRING(50);	// ex: "Clear", "Rain", "Clouds"
+	sDescription		: STRING(100);	// ex: "ciel dégagé"
+	sIcon				: STRING(10);	// ex: "01d"
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

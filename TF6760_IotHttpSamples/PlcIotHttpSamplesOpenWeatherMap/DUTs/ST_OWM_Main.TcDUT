@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_OWM_Main" Id="{d27ec5bf-e548-4e8f-9ccf-84d0feffd043}">
+    <Declaration><![CDATA[TYPE ST_OWM_Main :
+STRUCT
+	fTemp				: LREAL;		// Kelvin par défaut (voir note en fin de fichier)
+	fFeelsLike			: LREAL;
+	fTempMin			: LREAL;
+	fTempMax			: LREAL;
+	fTempCelsius		: LREAL;		// Conversion en degrés Celsius
+	fFeelsLikeCelsius	: LREAL;
+	fTempMinCelsius		: LREAL;
+	fTempMaxCelsius		: LREAL;
+	nPressure			: UDINT;		// hPa
+	nHumidity			: UDINT;		// %
+	nSeaLevel			: UDINT;		// hPa, optionnel
+	nGrndLevel			: UDINT;		// hPa, optionnel
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

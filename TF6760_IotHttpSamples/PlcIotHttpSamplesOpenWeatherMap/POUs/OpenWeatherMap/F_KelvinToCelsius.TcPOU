@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="F_KelvinToCelsius" Id="{72a4d774-cf03-4b94-9498-d95eb753a11f}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_KelvinToCelsius : Lreal
+VAR_INPUT
+		fKelvin				: LREAL;
+END_VAR
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_KelvinToCelsius := fKelvin - 273.15;]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

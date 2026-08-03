@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_OWM_Sys" Id="{f0aed971-689f-4a93-b69b-64ca74af3ef9}">
+    <Declaration><![CDATA[TYPE ST_OWM_Sys :
+STRUCT
+	nType				: UDINT;
+	nId					: UDINT;
+	sCountry			: STRING(5);	// ex: "DE"
+	tSunrise			: UDINT;		// timestamp UNIX
+	tSunset				: UDINT;		// timestamp UNIX
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

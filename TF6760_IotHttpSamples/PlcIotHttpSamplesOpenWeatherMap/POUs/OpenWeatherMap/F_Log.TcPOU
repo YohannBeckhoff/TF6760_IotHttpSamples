@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="F_Log" Id="{5b4fc12a-1d85-4a79-bfa5-ee1a5af248b8}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_Log : DINT
+VAR_INPUT
+	sMessage:String;
+END_VAR
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_Log:=ADSLOGSTR( msgCtrlMask := ADSLOG_MSGTYPE_HINT , msgFmtStr := 'PLC Msg.: %s', strArg := sMessage);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

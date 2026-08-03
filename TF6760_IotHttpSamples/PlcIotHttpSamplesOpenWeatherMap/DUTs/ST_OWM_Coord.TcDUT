@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_OWM_Coord" Id="{73ceebb6-10b8-4b21-86a4-5c9f0cdda4bd}">
+    <Declaration><![CDATA[TYPE ST_OWM_Coord :
+STRUCT
+	fLon				: LREAL;
+	fLat				: LREAL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

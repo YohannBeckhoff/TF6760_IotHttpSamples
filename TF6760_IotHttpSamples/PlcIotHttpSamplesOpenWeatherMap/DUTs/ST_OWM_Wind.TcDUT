@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <DUT Name="ST_OWM_Wind" Id="{f96f28fe-8bed-4695-9e70-c9603af531c7}">
+    <Declaration><![CDATA[TYPE ST_OWM_Wind :
+STRUCT
+	fSpeed				: LREAL;		// m/s
+	nDeg				: UDINT;		// degrés
+	fGust				: LREAL;		// m/s, optionnel
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

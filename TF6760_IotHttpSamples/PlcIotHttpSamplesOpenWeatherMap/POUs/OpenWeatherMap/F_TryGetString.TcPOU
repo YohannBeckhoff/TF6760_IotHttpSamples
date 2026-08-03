@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="F_TryGetString" Id="{6142b4ea-9a21-4c77-a118-0768739b4729}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_TryGetString  : string(100)
+VAR_IN_OUT
+	fbJson				: FB_JsonDomParser;
+END_VAR
+VAR_INPUT
+	jsonParent			: SJsonValue;
+	sFieldName			: STRING(50);
+	sFullPath			: STRING(80);
+END_VAR
+VAR_OUTPUT
+	bFound				: BOOL;
+END_VAR
+VAR
+	jsonVal				: SJsonValue;
+	diLogRes			: DINT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[
+bFound := FALSE;
+F_TryGetString := '';
+ 
+IF fbJson.HasMember(jsonParent, sFieldName) THEN
+	jsonVal := fbJson.FindMember(jsonParent, sFieldName);
+	IF fbJson.IsString(jsonVal) THEN
+		F_TryGetString := fbJson.GetString(jsonVal);
+		bFound := TRUE;
+	ELSE
+		diLogRes := F_Log(sMessage := CONCAT(sFullPath, ' erreur'));
+	END_IF
+ELSE
+	diLogRes := F_Log(sMessage := CONCAT(sFullPath, ' absent'));
+END_IF
+ ]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

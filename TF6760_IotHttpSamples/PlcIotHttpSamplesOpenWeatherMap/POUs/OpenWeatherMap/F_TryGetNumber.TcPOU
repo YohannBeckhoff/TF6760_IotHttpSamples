@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="F_TryGetNumber" Id="{dc32bb82-3919-4218-92f0-83f91f1e9fa9}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_TryGetNumber : Lreal
+// Lit un champ numerique quel que soit son type JSON reel (Integer
+// ou Double), et journalise une erreur via F_Log si le champ est
+// absent ou n'est pas un nombre.
+VAR_IN_OUT
+	fbJson				: FB_JsonDomParser;
+END_VAR
+VAR_INPUT
+	jsonParent			: SJsonValue;
+	sFieldName			: STRING(50);	// nom du champ JSON, ex: 'humidity'
+	sFullPath			: STRING(80);	// chemin complet pour le log, ex: 'main.humidity'
+END_VAR
+VAR_OUTPUT
+	bFound				: BOOL;
+END_VAR
+VAR
+	jsonVal				: SJsonValue;
+	diLogRes			: DINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[
+bFound := FALSE;
+F_TryGetNumber := 0.0;
+ 
+IF fbJson.HasMember(jsonParent, sFieldName) THEN
+	jsonVal := fbJson.FindMember(jsonParent, sFieldName);
+	IF fbJson.IsInt(jsonVal) THEN
+		F_TryGetNumber := fbJson.GetInt(jsonVal);
+		bFound := TRUE;
+	ELSIF fbJson.IsDouble(jsonVal) THEN
+		F_TryGetNumber := fbJson.GetDouble(jsonVal);
+		bFound := TRUE;
+	ELSE
+		diLogRes := F_Log(sMessage := CONCAT(sFullPath, ' erreur'));
+	END_IF
+ELSE
+	diLogRes := F_Log(sMessage := CONCAT(sFullPath, ' absent'));
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
